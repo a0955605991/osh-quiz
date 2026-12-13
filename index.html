@@ -7,17 +7,20 @@
 <meta name="googlebot" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="職安題庫">
-<meta name="theme-color" content="#00463c">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f4ef">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1d1c1a">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 
 <title>職安管理員題庫練習</title>
-<meta name="claude:search" content="職業安全衛生管理員乙級學科的互動練習網頁，題目包含依法規自出的單選、是非、複選題與官方題庫題。每題作答後立即在選項上顯示正確答案，並直接列出引用的法條原文。可依法規、題型、來源篩選，也有80題模擬考、錯題本和搜尋。深綠色頂部、白色題目卡，手機電腦皆可用，類似刷題App。">
+<meta name="claude:search" content="職業安全衛生管理員乙級學科的互動練習網頁，題目包含依法規自出的單選、是非、複選題與官方題庫題。每題作答後立即在選項上顯示正確答案，並直接列出引用的法條原文。可依法規、題型、來源篩選，也有80題模擬考、錯題本和搜尋。米白底色、明朝體標題的簡約日系介面，手機電腦皆可用，類似刷題App。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Huninn&text=0123456789.%2C%25%2B-%E2%88%92%C3%97%C3%B7%3D%E2%89%88/%28%29&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Iansui&family=Noto+Serif+TC:wght@600&display=swap" rel="stylesheet">
 <style>
 html,body,button,a,input,select,textarea,label,.opt,.chip{touch-action:manipulation}
 
@@ -505,6 +508,71 @@ $('cxWBtn').addEventListener('click',()=>{const l=CX.filter(q=>st.w[q.k]);if(l.l
 })();
 }
 </script>
+<style id="theme-muji">
+/* ===== 無印風主題：米白／暖墨，明朝體標題，芫荽內文，粉圓數字 ===== */
+:root{--bg:light-dark(#f6f4ef,#1d1c1a);--card:light-dark(#fff,#262523);--ink:light-dark(#3a3835,#ebe7df);--mute:light-dark(#8b867d,#a19c93);--line:light-dark(#e7e3da,#383633);
+--g:light-dark(#4b4741,#e4ded3);--onG:light-dark(#fff,#1d1c1a);--lime:light-dark(#efece5,#33312e);--ok:light-dark(#5f8457,#a7c79c);--okbg:light-dark(#eef3ea,#27301f);--bad:light-dark(#a8473b,#e08a7d);--badbg:light-dark(#f8ece9,#3a2522);
+--sel:light-dark(#efece5,#33312e);--law:light-dark(#faf9f6,#22211f);--red:light-dark(#9e2b2b,#d9746b);
+--f:"Huninn","Iansui","PingFang TC","Noto Sans TC",sans-serif;--fs:"Huninn","Noto Serif TC","Songti TC","PMingLiU",serif}
+body,body *{font-family:var(--f)!important}
+header h1,header h1 *,h2,h2 *{font-family:var(--fs)!important}
+body{line-height:1.75}
+/* 直角 */
+.panel,.chip,.go,select,input,textarea,.bar3 div,.qcard,.opt,.law,.exp,.nb,.note,.tag,.keys button,#cDisp,.ochip,.seq button,.res,.tgsum button,.big,.home-btn,.ans,.self button,.ti .q input,.calcin input,.ti select{border-radius:0!important}
+/* 標題列 */
+header{background:var(--bg);color:var(--ink);padding:calc(20px + env(safe-area-inset-top)) 0 16px;position:relative}
+header::after{content:"";position:absolute;left:max(16px,calc(50% - 394px));right:max(16px,calc(50% - 394px));bottom:0;height:4px;border-top:1px solid var(--ink);border-bottom:1px solid var(--line);opacity:.8}
+header h1{font-weight:600;letter-spacing:.1em;font-size:clamp(21px,4.6vw,30px)}
+header h1::before{content:"";display:inline-block;width:1.5px;height:.85em;background:var(--red);margin-inline-end:10px;vertical-align:-.05em}
+header h1 small{color:var(--mute);letter-spacing:.05em;font-weight:400;font-size:12.5px;font-family:var(--f)!important}
+.home-btn{background:transparent;color:var(--ink);border:1px solid var(--line)}
+/* 區塊標題 */
+h2{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;letter-spacing:.14em;margin:26px 0 12px}
+h2::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--red)}
+h2::after{content:"";flex:1;height:4px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.panel{border-color:var(--line)}
+.row>label{display:flex;align-items:center;gap:8px;letter-spacing:.08em;font-size:13px}.row>label::after{content:"";flex:1;border-top:1px dotted var(--line)}
+.chip{border-width:1px}.chip[aria-pressed=true]{background:var(--g);border-color:var(--g);color:var(--onG)}
+.go{background:var(--g);color:var(--onG);font-weight:400;letter-spacing:.25em}
+.go.alt{background:transparent;color:var(--g);border:1px solid var(--g)}
+.cnt{display:flex;align-items:center;gap:10px}.cnt::before,.cnt::after{content:"";flex:1;border-top:1px solid var(--line)}
+/* 作答 */
+.bar3{gap:0;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);box-shadow:inset 0 3px 0 -2px var(--line),inset 0 -3px 0 -2px var(--line)}
+.bar3 div{background:transparent;border:0}.bar3 div+div{border-inline-start:1px solid var(--line)}
+.bar3 b{font-weight:400}
+.qcard{position:relative}
+.qcard::before{content:"";position:absolute;left:-1px;top:18px;width:3px;height:22px;background:var(--red)}
+.tags{padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.tag{background:transparent;border:1px solid var(--line)}.tag.t{background:transparent;color:var(--g);border-color:var(--g);font-weight:400}
+.stem{position:relative;padding-bottom:14px;border-bottom:1px solid var(--line);font-weight:400;letter-spacing:.02em}
+.stem::after{content:"";position:absolute;left:0;bottom:-2px;width:28px;border-top:3px solid var(--g)}
+.opt{border-width:1px}.opt .k{border-width:1px}
+.opt.on .k{color:var(--onG)}
+.opt.ok .k,.opt.no .k{color:var(--card)}
+.opt .m{font-weight:400;font-size:12.5px;letter-spacing:.08em;border:1px solid currentColor;padding:2px 7px;align-self:center}
+.opt .m:empty{display:none}
+.verdict{letter-spacing:.15em;font-weight:400}
+.law,.exp{background:transparent;border:0;padding:14px 0 0;position:relative}
+.law::before,.exp::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.law h4,:root[data-theme=dark] .law h4{color:var(--mute);font-weight:400;letter-spacing:.12em}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .law h4{color:var(--mute)}}
+.exp b{color:var(--mute);font-weight:400;letter-spacing:.12em}
+.law p,.exp{line-height:28px}
+.law p{background-image:repeating-linear-gradient(transparent 0 27px,var(--line) 27px 28px)}
+details.law summary{color:var(--g);font-weight:400}
+.nav{border-top:0;box-shadow:0 -1px 0 var(--line),0 -4px 0 var(--card),0 -5px 0 var(--line)}
+.nb{border-width:1px}.nb.main{background:var(--g);border-color:var(--g);color:var(--onG);font-weight:400;letter-spacing:.2em}
+.nb.star[aria-pressed=true]{background:var(--sel);border-color:var(--red);color:var(--red)}
+/* 術科／計算機／結果 */
+.seq button{border-width:1px}.seq b{background:var(--g);color:var(--onG)}
+.ti .q input,.calcin input{border-width:1px}
+.keys .eq{background:var(--g);color:var(--onG);border-color:var(--g)}
+#calc{box-shadow:0 -1px 0 var(--line),0 -4px 0 var(--card),0 -5px 0 var(--line)}
+.big{background:var(--card);color:var(--ink);border:1px solid var(--line);border-top:3px double var(--ink)}
+.big b{font-weight:400}.big .pass{color:var(--ok)}.big .fail{color:var(--bad)}
+.self button{border-width:1px}
+:focus-visible{outline:2px solid var(--red)}
+</style>
 <script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>
