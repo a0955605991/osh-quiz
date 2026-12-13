@@ -364,6 +364,7 @@ document.querySelector('[data-g=tkc]').addEventListener('click',e=>{const b=e.ta
 const cosd=x=>Math.cos(x*Math.PI/180);
 const fmt=v=>{if(!isFinite(v))return'錯誤';const r=Math.abs(v)>=1e12||(Math.abs(v)<1e-6&&v!==0)?v.toExponential(6):String(+v.toPrecision(10));return r};
 function calcEval(s){let o=(s.match(/\(/g)||[]).length-(s.match(/\)/g)||[]).length;s+=')'.repeat(Math.max(0,o));
+  s=s.replace(/(\d|\)|Ans)\s*(?=\(|log\(|√\(|cos\(|Ans)/g,'$1×').replace(/\)\s*(?=\d)/g,')×');
   const js=s.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/√\(/g,'Math.sqrt(').replace(/log\(/g,'Math.log10(').replace(/cos\(/g,'cosd(').replace(/Ans/g,'('+ans+')').replace(/\^/g,'**');
   if(!/^[0-9+\-*/().\sMathsqrtlogcosd]*$/.test(js))throw 0;return Function('cosd','return ('+js+')')(cosd)}
 function cShow(){cE.textContent=ex;try{cR.textContent=ex?fmt(calcEval(ex)):fmt(ans)}catch(e){cR.textContent=done?cR.textContent:'…'}}
