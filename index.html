@@ -68,6 +68,8 @@ select,input[type=search]{width:100%;min-height:46px;border:1.5px solid var(--li
 .foot{font-size:13px;color:var(--mute);margin-top:28px;line-height:1.75}
 </style>
 <main id="home" class="wrap">
+<h2>學習診斷</h2>
+<div class="panel" id="dgHome"><p>載入中…</p></div>
 <h2>練習</h2>
 <div class="panel">
 <div class="row"><label>題目來源</label><div class="chips" data-g="src"><button class="chip" data-v="all" aria-pressed="true">全部混合</button><button class="chip" data-v="0" aria-pressed="false">依法規自出題</button><button class="chip" data-v="1" aria-pressed="false">官方題庫</button><button class="chip" data-v="2" aria-pressed="false">共同科目</button></div></div>
@@ -262,7 +264,9 @@ details.law{margin-top:8px}details.law summary{cursor:pointer;font-weight:700;co
 <section id="result" class="wrap hide">
 <div class="big"><b id="rScore"></b><div><div id="rPass"></div><div id="rSub" style="font-size:15px;opacity:.9"></div></div></div>
 <div class="two"><button class="go" id="reviewBtn">重做答錯的題目</button><button class="go alt" id="againBtn">再考一次</button></div>
+<div id="rWeak"></div>
 </section>
+<section id="diag" class="wrap hide"><div id="dgBody"></div><button class="go alt" id="dgBack" style="margin-top:18px">回首頁</button></section>
 
 <style>
 #calc{position:fixed;inset:auto 0 calc(71px + env(safe-area-inset-bottom)) 0;z-index:5;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.12);padding:10px 0}
@@ -309,7 +313,7 @@ const same=(a,b)=>a.length==b.length&&a.every(x=>b.includes(x));
 const opt={src:'all',type:'all',pick:'all',ord:'rnd'};
 let S=null,hits=[];
 
-function show(v){if(v!='quiz'&&v!='tkv'&&v!='tgv'){$('calc').classList.add('hide');$('calcBtn').setAttribute('aria-pressed',false);document.body.classList.remove('calc-open')}for(const x of ['home','quiz','result','tkv','tgv','pv'])$(x).classList.toggle('hide',x!=v);$('nav').classList.toggle('hide',v!='quiz'&&v!='tkv'&&v!='tgv');$('homeBtn').classList.toggle('hide',v=='home');window.scrollTo(0,0)}
+function show(v){if(v!='quiz'&&v!='tkv'&&v!='tgv'){$('calc').classList.add('hide');$('calcBtn').setAttribute('aria-pressed',false);document.body.classList.remove('calc-open')}if(v=='home'&&typeof diagHome=='function')diagHome();for(const x of ['home','quiz','result','tkv','tgv','pv','diag'])$(x).classList.toggle('hide',x!=v);$('nav').classList.toggle('hide',v!='quiz'&&v!='tkv'&&v!='tgv');$('homeBtn').classList.toggle('hide',v=='home');window.scrollTo(0,0)}
 function filtered(){const law=$('lawSel').value;return I.filter(q=>{
   if(opt.src!='all'&&q.src!=+opt.src)return false;
   if(opt.type!='all'&&q.t!=opt.type)return false;
@@ -355,14 +359,14 @@ function render(){
 function pick(i){const q=S.list[S.i];if(S.ans[S.i])return;
   if(q.t=='M'){S.sel=S.sel.includes(i)?S.sel.filter(x=>x!=i):[...S.sel,i];render()}else{S.sel=[i];submit()}}
 function submit(){const q=S.list[S.i];if(!S.sel.length)return;const ok=same(S.sel,q.a);S.ans[S.i]=S.sel.slice();S.sel=[];
-  if(ok)delete st.w[q.k];else st.w[q.k]=1;save();render()}
+  if(ok)delete st.w[q.k];else st.w[q.k]=1;rec(q.k,ok);save();render()}
 function main(){if(!S.ans[S.i]){submit();return}
   if(S.i==S.list.length-1){if(S.mode=='exam')finish();else{count();advCount();cxCount();kxCount();prCount();show('home')}}else go(1)}
 function go(d){const n=S.i+d;if(n<0||n>=S.list.length)return;S.i=n;S.sel=[];render();window.scrollTo(0,0)}
 function finish(){let sc=0;const wrong=[];S.list.forEach((q,i)=>{const a=S.ans[i]||[];if(same(a,q.a))sc+=q.t=='M'?2:1;else wrong.push(q)});
   $('rScore').textContent=sc;$('rPass').className=sc>=60?'pass':'fail';$('rPass').textContent=(examKind=='a'?'進階模擬考・':'')+(sc>=60?'及格':'未達 60 分');
   $('rSub').textContent=`答對 ${80-wrong.length} 題、答錯 ${wrong.length} 題・用時約 ${Math.round((Date.now()-S.t0)/60000)} 分鐘`;
-  S.wrongList=wrong;$('reviewBtn').disabled=!wrong.length;show('result')}
+  S.wrongList=wrong;$('reviewBtn').disabled=!wrong.length;recExam(st.ex,{d:Date.now(),s:sc,a:examKind=='a'?1:0});save();examWeak(S.list,S.ans);show('result')}
 let examKind='n';
 function exam(adv){examKind=adv?'a':'n';const pool=adv?[...I.filter(q=>q.src==1),...ADV]:I.filter(q=>q.src!=2);const G=I.filter(q=>q.src==2);let g=[];for(const l of [...new Set(G.map(q=>q.l))])g.push(...shuffle(G.filter(q=>q.l==l)).slice(0,4));const s=shuffle(pool.filter(q=>q.t=='S')).slice(0,60-g.length),m=shuffle(pool.filter(q=>q.t=='M')).slice(0,20);start([...shuffle([...s,...g]),...m],'exam')}
 function search(){const t=$('q').value.trim();if(t.length<2){$('res').innerHTML='';return}
@@ -385,7 +389,7 @@ function tkRender(){const q=K.list[K.i];
   $('mainBtn').disabled=false;$('mainBtn').textContent=K.seen[K.i]?(last?'完成':'下一題'):'看答案';
   $('prevBtn').disabled=K.i==0;$('nextBtn').disabled=last;
   const s=!!st.star[q.k];$('starBtn').setAttribute('aria-pressed',s);$('starBtn').textContent=s?'★':'☆'}
-$('kAns').addEventListener('click',e=>{const b=e.target.closest('.self button');if(!b)return;const q=K.list[K.i],ok=b.dataset.v=='1';K.ok[K.i]=ok;st.tw=st.tw||{};if(ok)delete st.tw[q.k];else st.tw[q.k]=1;save();
+$('kAns').addEventListener('click',e=>{const b=e.target.closest('.self button');if(!b)return;const q=K.list[K.i],ok=b.dataset.v=='1';K.ok[K.i]=ok;st.tw=st.tw||{};if(ok)delete st.tw[q.k];else st.tw[q.k]=1;rec(q.k,ok);save();
   if(K.i<K.list.length-1){K.i++;tkRender();window.scrollTo(0,0)}else tkRender()});
 $('tkBtn').addEventListener('click',()=>{const l=shuffle(TK.filter(q=>tkOpt.c=='all'||q.c==tkOpt.c));if(l.length)tkStart(l)});
 $('tkWBtn').addEventListener('click',()=>{const l=shuffle(TK.filter(q=>st.tw&&st.tw[q.k]));if(l.length)tkStart(l)});
@@ -482,7 +486,8 @@ $('gBody').addEventListener('change',e=>{if(!GS||GS.done||GS.rv[GS.i])return;con
   if(e.target.dataset.r!==undefined){s.v=s.v||[];s.v[+e.target.dataset.r]=e.target.value===''?undefined:+e.target.value}});
 $('gBody').addEventListener('input',e=>{if(!GS)return;const ti=e.target.closest('.ti');if(!ti)return;const ii=+ti.dataset.i,s=GS.st[GS.i][ii];
   if(e.target.dataset.b!==undefined){s.v=s.v||[];s.v[+e.target.dataset.b]=e.target.value}else if(e.target.dataset.c)s.v=e.target.value});
-function tgFinish(){GS.done=true;clearInterval(GS.tm);const tot=GS.list.reduce((a,g,gi)=>a+g.items.reduce((b,it,ii)=>b+itemScore(it,GS.st[gi][ii]),0),0);
+function tgRec(gi){const g=GS.list[gi],sc=g.items.reduce((b,it,ii)=>b+itemScore(it,GS.st[gi][ii]),0),x=st.g[g.k]||[0,0];st.g[g.k]=[Math.round(sc*10)/10,x[1]+1]}
+function tgFinish(){const first=!GS.done;GS.done=true;clearInterval(GS.tm);const tot=GS.list.reduce((a,g,gi)=>a+g.items.reduce((b,it,ii)=>b+itemScore(it,GS.st[gi][ii]),0),0);if(first&&GS.mode=='exam'){GS.list.forEach((_,gi)=>tgRec(gi));recExam(st.tx,{d:Date.now(),s:Math.round(tot*10)/10});save()}
   $('timer2').classList.add('hide');GS.i=0;
   $('gSum').innerHTML=`<div class="big" style="margin-top:14px"><b>${tot.toFixed(1).replace(/\.0$/,'')}</b><div><div class="${tot>=60?'pass':'fail'}">${tot>=60?'及格':'未達 60 分'}</div><div style="font-size:15px;opacity:.9">術科模擬考・用時約 ${Math.round((Date.now()-GS.t0)/60000)} 分鐘</div></div></div><div class="tgsum">${GS.list.map((g,gi)=>`<button data-g="${gi}"><span>題組 ${gi+1}　${esc(g.title)}</span><b>${g.items.reduce((b,it,ii)=>b+itemScore(it,GS.st[gi][ii]),0).toFixed(1).replace(/\.0$/,'')} 分</b></button>`).join('')}</div><p class="cnt">點題組可檢討答案</p>`;
   $('gBody').innerHTML='';$('gTags').innerHTML='';window.scrollTo(0,0);GS.sum=true;$('mainBtn').textContent='開始檢討';$('prevBtn').disabled=true;$('nextBtn').disabled=true}
@@ -493,7 +498,7 @@ function tgMain(){
   if(GS.mode=='exam'&&!GS.done){if(!last){GS.i++;tgRender();window.scrollTo(0,0);return}
     const b=$('mainBtn');if(b.dataset.c!='1'){b.dataset.c='1';b.textContent='確定交卷？再按一次';setTimeout(()=>{b.dataset.c='';if(GS&&!GS.done)tgRender()},3000);return}b.dataset.c='';tgFinish();return}
   if(GS.done){if(last){tgFinish()}else{GS.i++;tgRender();window.scrollTo(0,0)}return}
-  if(!GS.rv[GS.i]){GS.rv[GS.i]=true;tgRender();return}
+  if(!GS.rv[GS.i]){GS.rv[GS.i]=true;tgRec(GS.i);save();tgRender();return}
   if(last){show('home')}else{GS.i++;tgRender();window.scrollTo(0,0)}}
 $('tgBtn').addEventListener('click',()=>tgStart(shuffle(TG.slice()),'practice'));
 $('tgExamBtn').addEventListener('click',()=>tgStart(shuffle(TG.slice()).slice(0,10),'exam'));
@@ -553,6 +558,113 @@ $('prBtn').addEventListener('click',()=>{let l=prSource();const n=+prOpt.n;if(n&
 $('pvPrint').addEventListener('click',()=>window.print());
 $('pvBack').addEventListener('click',()=>show('home'));
 
+/* ===== 學習診斷：作答紀錄與加強建議 ===== */
+const LAWT={
+'職安法與管理制度':['職業安全衛生法','職業安全衛生法施行細則','職業安全衛生管理辦法','職業安全衛生教育訓練規則','勞動檢查法','勞動檢查法施行細則','勞動基準法'],
+'設施與營造安全':['職業安全衛生設施規則','營造安全衛生設施標準','高架作業勞工保護措施標準'],
+'危險性機械設備與場所':['起重升降機具安全規則','危險性機械及設備安全檢查規則','鍋爐及壓力容器安全規則','高壓氣體勞工安全規則','危險性工作場所審查及檢查辦法','製程安全評估定期實施辦法','機械設備器具安全資訊申報登錄辦法','機械設備器具監督管理辦法','機械類產品型式驗證實施及監督管理辦法'],
+'化學品管理與環境監測':['危害性化學品標示及通識規則','危害性化學品評估及分級管理辦法','新化學物質登記管理辦法','管制性化學品之指定及運作許可管理辦法','優先管理化學品之指定及運作管理辦法','勞工作業場所容許暴露標準','勞工作業環境監測實施辦法'],
+'有害作業預防':['有機溶劑中毒預防規則','特定化學物質危害預防標準','鉛中毒預防規則','四烷基鉛中毒預防規則','粉塵危害預防標準','缺氧症預防規則','異常氣壓危害預防標準'],
+'健康保護與特殊作業':['勞工健康保護規則','女性勞工母性健康保護實施辦法','高溫作業勞工作息時間標準','精密作業勞工視機能保護設施標準','重體力勞動作業勞工保護措施標準']};
+const L2T={};for(const t in LAWT)for(const l of LAWT[t])L2T[l]=t;
+const PROF=[['職災統計與調查',/失能傷害|頻率|嚴重率|FSI|職業災害調查|災害統計|損失日數|事故調查|虛驚/],['噪音與振動',/噪音|分貝|dB|聽力|振動|耳塞|耳罩/],['通風與換氣',/通風|換氣|排氣|氣罩|風速|風量|導管|靜壓|全壓/],['火災爆炸',/火災|爆炸|滅火|燃燒|引火|閃火|著火|LEL|爆炸界限|靜電|可燃/],['電氣安全',/感電|漏電|電氣|接地|電壓|電流|絕緣|活線|電擊/],['急救與健康管理',/急救|CPR|心肺|AED|健康檢查|健康管理|健康促進|中暑|休克|出血|燒傷|灼傷|疲勞|過勞|生物性/],['化學性危害與防護具',/毒|致癌|LD50|有機溶劑|粉塵|重金屬|鉛|特定化學|暴露|容許濃度|化學品|SDS|安全資料表|呼吸防護|防毒|口罩|吸收|代謝/],['物理性危害',/高溫|熱|WBGT|輻射|游離|照明|照度|採光|低溫|異常氣壓|缺氧/],['人因工程',/人因|肌肉骨骼|搬運|抬舉|姿勢|NIOSH|重複性|VDT|視覺顯示/],['機械與營造安全',/機械|護罩|防護裝置|起重|吊|墜落|施工架|開挖|營造|鋼索|鍋爐|壓力容器|堆高機|衝剪|研磨/],['管理系統與風險評估',/風險|危害辨識|JSA|工作安全分析|管理系統|PDCA|稽核|管理計畫|績效|安全文化|變更管理|承攬|自動檢查|安全觀察|安全作業標準|SOP|教育訓練|緊急應變|失誤|故障樹|FTA|HAZOP|檢核表|安全衛生委員會/]];
+const TIPS={
+'職安法與管理制度':'這部分最常考人數門檻（30、100、300 人）、通報期限、罰則金額和誰負責。建議把數字整理成一張對照表，練錯的題目回頭看法條原文，記「哪個數字配哪個情境」。',
+'設施與營造安全':'設施規則和營造標準條文多、數字細（高度、距離、照度、間隔）。建議一次只練一部法規，把錯的數字抄在同一張紙上反覆看。',
+'危險性機械設備與場所':'重點是「哪種設備用哪種檢查」（竣工、使用、定期、重新、變更）和檢查週期，以及危險性工作場所甲、乙、丙、丁類的分類與審查時限。',
+'化學品管理與環境監測':'容易混淆的是各種登記、許可的期限和運作量門檻，以及監測頻率（每 6 個月、每年）和通報期限。建議把三種化學品源頭管理制度並排比較。',
+'有害作業預防':'各預防規則的結構很像：設備（密閉、局部排氣）→ 作業主管 → 防護具 → 健康檢查。抓住「哪一種物質適用哪一類設備」就能串起來。',
+'健康保護與特殊作業':'健康檢查的頻率與年齡分級、醫護人員配置門檻、母性保護的分級，以及高溫、重體力等標準的時間與數字是常考點。',
+'計畫及管理':'題目多考管理系統（PDCA）、風險評估步驟、工作安全分析和承攬管理。不用背條文，要懂流程的順序和每一步在做什麼。',
+'專業課程':'專業課程題考的是觀念和計算，不是條文。答錯的題目要看解析理解「為什麼」，計算題建議配合「計算題練習」一起練。',
+'計算題':'先確認公式再代入數字。常見錯誤是單位換算（ppm 和 mg/m³、分鐘和小時）和代錯常數（24.45 不是 22.4）。建議用計算機照解析一步一步按一次。',
+'勞動法令':'勞保、就保、勞基法、職災保險這幾部法規不在主要讀本裡，題目以記憶為主，建議把錯題收藏起來考前集中看。',
+'共同科目':'共同科目佔學科 20%（約 16 題），題目單純、容易拿分。建議每科至少完整刷過一輪，把錯題重練到全對。'};
+function unitOf(q){
+  if(q.cx)return{T:'計算題',u:'計算：'+q.cat};
+  if(q.src==2)return{T:'共同科目',u:q.l.replace('共同科目 ','')};
+  if(q.l&&L2T[q.l])return{T:L2T[q.l],u:q.l};
+  if(q.src==1){
+    if(q.sec==0){const m=q.q.match(/依(.+?)(?:規定|之規定|，)/);const n=q.ln||(m&&m[1]);if(n&&L2T[n])return{T:L2T[n],u:n};return{T:'勞動法令',u:'勞動法令（勞保、就保、勞基等）'}}
+    let lab=null;for(const [n,p] of PROF)if(p.test(q.q)){lab=n;break}
+    if(!lab){const t=q.o.join(' ');for(const [n,p] of PROF)if(p.test(t)){lab=n;break}}
+    if(q.sec==1)return{T:'計畫及管理',u:'計畫及管理：'+(lab=='管理系統與風險評估'||!lab?'管理系統與風險評估':lab)};
+    return{T:'專業課程',u:'專業課程：'+(lab||'綜合觀念')}}
+  return{T:'其他',u:q.l||'其他'}}
+const UC=new Map();const uo=q=>{let r=UC.get(q.k);if(!r){r=unitOf(q);UC.set(q.k,r)}return r};
+st.h=st.h||{};st.ex=st.ex||[];st.tx=st.tx||[];st.g=st.g||{};
+if(!st.hInit){for(const k in st.w)if(!st.h[k])st.h[k]=[1,0,0,0];st.hInit=1;save()}
+function rec(k,ok){const h=st.h[k]||[0,0,0,0];h[0]++;if(ok)h[1]++;h[2]=ok?1:0;h[3]=Date.now();st.h[k]=h}
+function recExam(arr,o){arr.push(o);while(arr.length>20)arr.shift()}
+const pct=x=>Math.round(x*100);
+function analyze(){
+  const pool=[...I,...CX,...ADV],U={},T={},TY={S:[0,0],M:[0,0],TF:[0,0]};let ans=0,okN=0;
+  for(const q of pool){const {T:t,u}=uo(q);const a=U[u]||(U[u]={u,T:t,tot:0,bank:0,n:0,ok:0,w:0,list:[]});
+    const b=T[t]||(T[t]={T:t,tot:0,n:0,ok:0});if(!q.adv){a.tot++;b.tot++;a.list.push(q);if(q.src==1)a.bank++}
+    const h=st.h[q.k];if(h){a.n++;b.n++;ans++;if(h[2]){a.ok++;b.ok++;okN++}if(TY[q.t]){TY[q.t][0]++;if(h[2])TY[q.t][1]++}}
+    if(st.w[q.k])a.w++}
+  const units=Object.values(U).filter(a=>a.tot);
+  for(const a of units){a.acc=a.n?a.ok/a.n:null;a.sm=(a.ok+1.4)/(a.n+2);a.wt=Math.log(2+a.bank*2+a.tot*.5);a.cov=Math.min(1,a.n/a.tot)}
+  const weak=units.filter(a=>a.n>=4&&a.acc<.75).map(a=>({...a,why:'acc',p:(1-a.sm)*a.wt*Math.min(1,a.n/8)})).sort((x,y)=>y.p-x.p);
+  const gap=units.filter(a=>a.cov<.15&&a.tot>=10).map(a=>({...a,why:'gap',p:a.wt*(1-a.cov)*.35})).sort((x,y)=>y.p-x.p);
+  const recs=[...weak.slice(0,4)];for(const g of gap){if(recs.length>=5)break;if(!recs.some(r=>r.u==g.u||(r.T==g.T&&r.why=='gap')))recs.push(g)}
+  return{units:units.filter(a=>a.tot),T:Object.values(T).filter(t=>t.tot),TY,ans,okN,weak,gap,rec:recs,total:I.length+CX.length}}
+function tgAnalyze(){const r=[];for(const g of TG){const x=st.g[g.k];if(x)r.push({g,s:x[0],n:x[1]})}return r}
+function unitPractice(u,list){const pool=list.slice();const W=shuffle(pool.filter(q=>st.w[q.k])),N=shuffle(pool.filter(q=>!st.h[q.k])),B=shuffle(pool.filter(q=>st.h[q.k]&&!st.w[q.k]&&!st.h[q.k][2])),R=shuffle(pool.filter(q=>st.h[q.k]&&st.h[q.k][2]&&!st.w[q.k]));
+  const l=[...W,...B,...N,...R].slice(0,20);if(l.length)start(l,'practice')}
+const lvl=a=>a==null?'':a>=.8?'hi':a>=.6?'mid':'lo';
+function bar(a){return `<span class="dgbar"><i class="${lvl(a)}" style="width:${a==null?0:Math.max(3,pct(a))}%"></i></span>`}
+let DG={};
+function diagHome(){const A=analyze();const el=$('dgHome');
+  if(A.ans<20){el.innerHTML=`<p>已作答 ${A.ans} 題。累積到 20 題以上，這裡就會依你的作答狀況列出建議加強的地方；最快的方法是先做一次模擬考。</p><button class="go alt" id="dgOpen">查看學習診斷</button>`;return}
+  const r=A.rec[0];
+  el.innerHTML=`<div class="dgsum"><div><b>${A.ans}</b><span>已作答</span></div><div><b>${pct(A.okN/A.ans)}%</b><span>目前答對率</span></div><div><b>${Object.keys(st.w).length}</b><span>錯題本</span></div></div>${r?`<p class="dgtop">最建議先加強：<b>${esc(r.u)}</b>（${r.why=='acc'?`答對率 ${pct(r.acc)}%`:'還很少練到'}）</p>`:'<p class="dgtop">目前各主題表現平均，沒有明顯弱點，繼續保持。</p>'}<button class="go" id="dgOpen">查看完整診斷與建議</button>`}
+function diagRender(){const A=analyze();DG={};let h='';
+  const tot=A.ans,acc=tot?A.okN/tot:0;
+  h+=`<h2>學習診斷</h2><div class="panel"><div class="dgsum"><div><b>${tot}</b><span>已作答題數</span></div><div><b>${tot?pct(acc)+'%':'—'}</b><span>答對率</span></div><div><b>${pct(Math.min(1,tot/A.total))}%</b><span>題庫覆蓋率</span></div></div>`;
+  const ex=st.ex.slice(-8);
+  if(ex.length){h+=`<div class="dgex"><p class="dgk">最近的學科模擬考</p>${ex.map(e=>`<div class="dgexr"><span>${new Date(e.d).toLocaleDateString('zh-TW',{month:'numeric',day:'numeric'})}${e.a?' 進階':''}</span><span class="dgbar"><i class="${e.s>=60?'hi':'lo'}" style="width:${Math.min(100,e.s)}%"></i></span><b>${e.s}</b></div>`).join('')}`;
+    if(ex.length>=3){const f=ex.slice(-3).reduce((s,e)=>s+e.s,0)/3,pass=ex.slice(-3).filter(e=>e.s>=60).length;h+=`<p class="dgnote">最近 3 次平均 ${f.toFixed(1)} 分，${pass} 次及格。${f>=70?'已有穩定及格的實力，重點放在清錯題。':f>=60?'在及格邊緣，建議優先補下面列出的弱點。':'還沒穩定及格，建議先照下面的建議逐項加強，每週再考一次觀察進步。'}</p>`}
+    h+='</div>'}
+  h+='</div>';
+  h+=`<h2>建議加強</h2>`;
+  if(tot<20)h+=`<div class="panel"><p>目前作答 ${tot} 題，資料還不夠判斷弱點。建議先做一次「一般模擬考」（80 題），或任選題目練到 20 題以上，再回來看建議。</p></div>`;
+  else if(!A.rec.length)h+=`<div class="panel"><p>目前沒有答對率低於 75% 的主題，表現很平均。可以改練「進階學科」或「進階模擬考」，用較難的選項測試自己。</p></div>`;
+  else h+=A.rec.map((r,i)=>{DG['r'+i]=r;const tip=TIPS[r.T]||'';
+    const why=r.why=='acc'?`答對率 ${pct(r.acc)}%（答 ${r.n} 題、對 ${r.ok} 題）${r.w?`，錯題本還有 ${r.w} 題`:''}`:`共 ${r.tot} 題，只練過 ${r.n} 題${r.bank?`（官方題庫有 ${r.bank} 題出自這裡）`:''}`;
+    return `<div class="panel dgrec"><div class="dgrh"><span class="dgno">${i+1}</span><div><b>${esc(r.u)}</b><span class="dgtag ${r.why}">${r.why=='acc'?'答對率偏低':'還很少練到'}</span></div></div><p class="dgwhy">${why}</p>${tip?`<p class="dgtip">${esc(tip)}</p>`:''}<button class="go${i?' alt':''}" data-dg="r${i}">練這部分 20 題</button></div>`}).join('');
+  const TY=A.TY,ty=[['S','單選題'],['M','複選題'],['TF','是非題']].filter(([k])=>TY[k][0]>=5);
+  if(ty.length>1){h+=`<h2>題型表現</h2><div class="panel">${ty.map(([k,n])=>{const a=TY[k][1]/TY[k][0];return `<div class="dgrow"><span>${n}</span>${bar(a)}<b>${pct(a)}%</b><em>${TY[k][0]} 題</em></div>`}).join('')}`;
+    const s=TY.S[0]>=5?TY.S[1]/TY.S[0]:null,m=TY.M[0]>=5?TY.M[1]/TY.M[0]:null;
+    if(s!=null&&m!=null&&s-m>=.15)h+=`<p class="dgnote">複選題答對率比單選題低 ${pct(s-m)} 個百分點。複選題要全對才給分、一題 2 分，建議逐一判斷每個選項的對錯，不要只挑最有把握的一兩個。</p>`;
+    h+='</div>'}
+  h+=`<h2>各主題答對率</h2><div class="panel"><p>點主題可以展開，看裡面哪部法規或單元比較弱。灰色代表還沒練過。</p>`;
+  const order=['職安法與管理制度','設施與營造安全','危險性機械設備與場所','化學品管理與環境監測','有害作業預防','健康保護與特殊作業','勞動法令','計畫及管理','專業課程','計算題','共同科目'];
+  for(const t of order){const tt=A.T.find(x=>x.T==t);if(!tt)continue;const a=tt.n?tt.ok/tt.n:null;
+    const us=A.units.filter(x=>x.T==t).sort((x,y)=>(x.acc??2)-(y.acc??2));
+    h+=`<details class="dgt"><summary><div class="dgrow"><span>${esc(t)}</span>${bar(a)}<b>${a==null?'—':pct(a)+'%'}</b><em>${tt.n}/${tt.tot}</em></div></summary>${us.map((x,j)=>{DG[t+j]=x;return `<div class="dgrow sub"><span>${esc(x.u.replace(/^(計畫及管理|專業課程|計算)：/,''))}</span>${bar(x.acc)}<b>${x.acc==null?'—':pct(x.acc)+'%'}</b><button class="dgp" data-dg="${esc(t+j)}" aria-label="練習 ${esc(x.u)}">練</button></div>`}).join('')}</details>`}
+  h+='</div>';
+  const tg=tgAnalyze(),kxw=KX.filter(q=>st.tw&&st.tw[q.k]),tkw=TK.filter(q=>st.tw&&st.tw[q.k]),tx=st.tx.slice(-5);
+  if(tg.length||kxw.length||tkw.length||tx.length){h+=`<h2>術科</h2><div class="panel">`;
+    if(tx.length)h+=`<p class="dgk">最近的術科模擬考：${tx.map(e=>e.s).join('、')} 分</p>`;
+    if(tg.length){const low=tg.filter(x=>x.s<7).sort((a,b)=>a.s-b.s);h+=`<p class="dgk">題組練習：做過 ${tg.length} / ${TG.length} 個題組${low.length?'，下面這些最近一次不到 7 分：':'，最近一次都在 7 分以上。'}</p>`;
+      h+=low.slice(0,6).map(x=>`<div class="dgrow"><span>${esc(x.g.title)}</span>${bar(x.s/10)}<b>${x.s.toFixed(1).replace(/\.0$/,'')}</b><em>/10</em></div>`).join('');
+      if(low.length)h+=`<button class="go alt" id="dgTg" style="margin-top:10px">重練這 ${Math.min(low.length,6)} 個題組</button>`}
+    if(kxw.length){const c={};for(const q of kxw)c[q.s]=(c[q.s]||0)+1;h+=`<p class="dgk" style="margin-top:12px">術科計算考古題「還不熟」${kxw.length} 題，集中在：${Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([s,n])=>`${esc(s)}（${n}）`).join('、')}</p>`}
+    if(tkw.length)h+=`<p class="dgk">術科觀念複習「還不熟」${tkw.length} 題，可以在首頁按「練習不熟的題目」重練。</p>`;
+    if(TG.length-tg.length>0&&tg.length<TG.length/2)h+=`<p class="dgnote">還有 ${TG.length-tg.length} 個題組沒做過，術科模擬考會從全部 ${TG.length} 個題組抽 10 個，建議每個題組至少做一次。</p>`;
+    h+='</div>'}
+  h+=`<p class="foot">分析依據這台裝置上的作答紀錄：每題以最近一次作答的對錯計算，模擬考和練習都算在內。這個功能加入之前的作答沒有紀錄，只有錯題本裡的題目會先算成「答錯過一次」。主題是依法規和題目關鍵字自動分類，少數專業課程題可能分得不精準。</p>`;
+  $('dgBody').innerHTML=h;
+  const tgb=$('dgTg');if(tgb)tgb.onclick=()=>{const low=tg.filter(x=>x.s<7).sort((a,b)=>a.s-b.s).slice(0,6).map(x=>x.g);tgStart(low,'practice')};
+  show('diag')}
+$('dgBody').addEventListener('click',e=>{const b=e.target.closest('[data-dg]');if(!b)return;e.preventDefault();const r=DG[b.dataset.dg];if(r)unitPractice(r.u,r.list)});
+$('dgHome').addEventListener('click',e=>{if(e.target.closest('#dgOpen'))diagRender()});
+$('dgBack').addEventListener('click',()=>{diagHome();show('home')});
+function examWeak(list,ansArr){const c={};list.forEach((q,i)=>{if(same(ansArr[i]||[],q.a))return;const u=uo(q).u;(c[u]=c[u]||{u,n:0,list:null}).n++});
+  const top=Object.values(c).sort((a,b)=>b.n-a.n).slice(0,3);if(!top.length){$('rWeak').innerHTML='';return}
+  const A=analyze();$('rWeak').innerHTML=`<div class="panel" style="margin-top:12px"><p class="dgk">這次答錯最多的地方</p>${top.map((t,i)=>{const U=A.units.find(x=>x.u==t.u);DG['x'+i]=U;return `<div class="dgrow"><span>${esc(t.u)}</span><b class="dgbad">錯 ${t.n} 題</b><button class="dgp" data-dx="x${i}">練</button></div>`}).join('')}<button class="go alt" id="rDiag" style="margin-top:10px">看完整學習診斷</button></div>`}
+$('rWeak').addEventListener('click',e=>{if(e.target.closest('#rDiag')){diagRender();return}const b=e.target.closest('[data-dx]');if(b&&DG[b.dataset.dx])unitPractice(DG[b.dataset.dx].u,DG[b.dataset.dx].list)});
 
 (()=>{const d=JSON.parse(document.getElementById('qdata').textContent);
   I=d.items;ART=d.arts;FUT=new Set(d.fut);TK=d.tk||[];ADV=d.adv||[];TG=d.tg||[];CX=d.cx||[];KX=d.kx||[];
@@ -565,7 +677,7 @@ $('pvBack').addEventListener('click',()=>show('home'));
   const c=t=>self.filter(q=>q.t==t).length;
   $('foot').textContent=`自出題 ${self.length} 題（單選 ${c('S')}、是非 ${c('TF')}、複選 ${c('M')}）依你資料夾裡的法規條文出題，以 116 年 3 月考試時已施行的條文為準，作答後顯示出題依據的條文原文。官方題庫 ${bank.length} 題出自 22200 題庫（116 年 1 月 1 日起適用版），共同科目 ${com.length} 題出自 90006～90009 新版題庫（4 題選項為圖片未收錄），答案照題庫標準答案；其中 ${bank.filter(q=>q.r).length} 題附上系統比對的相關條文，其餘 ${bank.filter(q=>q.e).length} 題附上簡短解析（專業課程題或資料夾沒有的法規）。標「題庫舊法答案」的題目，題庫答案與現行法規不同，考試仍照題庫作答。錯題本和收藏只存在這台裝置的瀏覽器。`;
   {const L={};for(const q of ADV)if(q.l)L[q.l]=(L[q.l]||0)+1;$('advLaw').innerHTML+=Object.entries(L).sort((a,b)=>b[1]-a[1]).map(([l,n])=>`<option value="${esc(l)}">${esc(l)}（${n}）</option>`).join('')}
-  count();tkCount();advCount();tgCount();prCount();
+  count();tkCount();advCount();tgCount();prCount();diagHome();
 })();
 }
 </script>
@@ -587,6 +699,31 @@ $('pvBack').addEventListener('click',()=>show('home'));
  .pvq{border-color:#bbb}.pvsub,.pvt,.pvref{color:#444}
  *{box-shadow:none!important}
 }
+</style>
+<style id="diag-css">
+#diag{padding-block:6px 60px}
+.dgsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);margin-bottom:12px}
+.dgsum div{text-align:center;padding:8px 4px}.dgsum div+div{border-inline-start:1px solid var(--line)}
+.dgsum b{display:block;font-size:24px;font-weight:400;line-height:1.2}.dgsum span{font-size:12.5px;color:var(--mute);letter-spacing:.05em}
+.dgtop{font-size:15px!important;color:var(--ink)!important}.dgtop b{color:var(--red)}
+.dgk{font-size:14px!important;color:var(--mute)!important;letter-spacing:.06em;margin:6px 0!important}
+.dgnote{font-size:14.5px!important;color:var(--ink)!important;border-inline-start:2px solid var(--red);padding:4px 0 4px 10px;margin:10px 0 0!important}
+.dgrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(60px,34%) 3.2em 3.4em;gap:8px;align-items:center;padding:7px 0;font-size:15px}
+.dgrow>span:first-child{overflow-wrap:anywhere;line-height:1.45}.dgrow b{font-weight:400;text-align:end}.dgrow em{font-style:normal;font-size:12.5px;color:var(--mute);text-align:end}
+.dgrow.sub{padding-inline-start:12px;font-size:14px;border-top:1px dotted var(--line)}
+.dgbar{display:block;height:6px;background:var(--line);position:relative}.dgbar i{position:absolute;inset:0 auto 0 0;background:var(--mute)}
+.dgbar i.hi{background:var(--ok)}.dgbar i.mid{background:var(--g)}.dgbar i.lo{background:var(--bad)}
+.dgp{border:1px solid var(--g);color:var(--g);min-height:36px;min-width:3em;font-size:14px}
+.dgbad{color:var(--bad)}
+.dgexr{display:grid;grid-template-columns:4.5em minmax(0,1fr) 2.5em;gap:8px;align-items:center;font-size:14px;padding:3px 0}.dgexr b{font-weight:400;text-align:end}
+details.dgt{border-top:1px solid var(--line)}details.dgt summary{list-style:none;cursor:pointer}details.dgt summary::-webkit-details-marker{display:none}
+details.dgt summary .dgrow span:first-child::before{content:"＋";color:var(--mute);margin-inline-end:4px;font-size:12px}details.dgt[open] summary .dgrow span:first-child::before{content:"－"}
+.dgrec{margin-bottom:12px}.dgrh{display:flex;gap:12px;align-items:flex-start}
+.dgno{flex:none;width:30px;height:30px;border:1px solid var(--red);color:var(--red);display:grid;place-items:center;font-size:15px}
+.dgrh b{display:block;font-size:17px;font-weight:400;line-height:1.5}
+.dgtag{display:inline-block;font-size:12px;border:1px solid currentColor;padding:0 6px;margin-top:2px;letter-spacing:.06em}.dgtag.acc{color:var(--bad)}.dgtag.gap{color:var(--mute)}
+.dgwhy{font-size:14.5px!important;margin:10px 0 6px!important}.dgtip{font-size:14.5px!important;color:var(--ink)!important;line-height:1.8}
+#result .dgrow{grid-template-columns:minmax(0,1fr) auto 3.4em}
 </style>
 <style id="theme-muji">
 /* ===== 無印風主題：米白／暖墨，明朝體標題，芫荽內文，粉圓數字 ===== */
