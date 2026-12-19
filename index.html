@@ -56,6 +56,7 @@ h2{font:700 20px/1.3 "Noto Sans TC",sans-serif;margin:24px 0 10px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;min-height:44px;font-size:15px;background:var(--card)}
 .chip[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}
+.row label .multi{font-size:12px;font-weight:400;color:var(--mute);margin-inline-start:6px;letter-spacing:.04em}
 select,input[type=search]{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card);font-size:16px}
 .go{display:block;width:100%;background:var(--g);color:#fff;font-weight:700;border-radius:12px;min-height:52px;font-size:18px;margin-top:6px}
 .go.alt{background:var(--card);color:var(--ink);border:1.5px solid var(--g)}.go:disabled{opacity:.45}
@@ -72,7 +73,7 @@ select,input[type=search]{width:100%;min-height:46px;border:1.5px solid var(--li
 <div class="panel" id="dgHome"><p>載入中…</p></div>
 <h2>練習</h2>
 <div class="panel">
-<div class="row"><label>題目來源</label><div class="chips" data-g="src"><button class="chip" data-v="all" aria-pressed="true">全部混合</button><button class="chip" data-v="0" aria-pressed="false">依法規自出題</button><button class="chip" data-v="1" aria-pressed="false">官方題庫</button><button class="chip" data-v="2" aria-pressed="false">共同科目</button></div></div>
+<div class="row"><label>題目來源<small class="multi">可複選</small></label><div class="chips" data-g="src"><button class="chip" data-v="all" aria-pressed="true">全部混合</button><button class="chip" data-v="0" aria-pressed="false">依法規自出題</button><button class="chip" data-v="1" aria-pressed="false">官方題庫</button><button class="chip" data-v="2" aria-pressed="false">共同科目</button></div></div>
 <div class="row"><label>題型</label><div class="chips" data-g="type"><button class="chip" data-v="all" aria-pressed="true">全部</button><button class="chip" data-v="S" aria-pressed="false">單選題</button><button class="chip" data-v="TF" aria-pressed="false">是非題</button><button class="chip" data-v="M" aria-pressed="false">複選題</button></div></div>
 <div class="row"><label for="lawSel">法規</label><select id="lawSel"><option value="">全部（含非法規的專業課程題）</option></select></div>
 <div class="row"><label>範圍</label><div class="chips" data-g="pick"><button class="chip" data-v="all" aria-pressed="true">全部</button><button class="chip" data-v="wrong" aria-pressed="false">錯題本</button><button class="chip" data-v="star" aria-pressed="false">收藏</button><button class="chip" data-v="old" aria-pressed="false">題庫舊法題</button></div></div>
@@ -317,7 +318,7 @@ let S=null,hits=[];
 
 function show(v){if(v!='quiz'&&v!='tkv'&&v!='tgv'){$('calc').classList.add('hide');$('calcBtn').setAttribute('aria-pressed',false);document.body.classList.remove('calc-open')}if(v=='home'&&typeof diagHome=='function')diagHome();for(const x of ['home','quiz','result','tkv','tgv','pv','diag'])$(x).classList.toggle('hide',x!=v);$('nav').classList.toggle('hide',v!='quiz'&&v!='tkv'&&v!='tgv');$('homeBtn').classList.toggle('hide',v=='home');window.scrollTo(0,0)}
 function filtered(){const law=$('lawSel').value;return I.filter(q=>{
-  if(opt.src!='all'&&q.src!=+opt.src)return false;
+  if(opt.src!='all'&&!opt.src.split(',').includes(String(q.src)))return false;
   if(opt.type!='all'&&q.t!=opt.type)return false;
   if(law&&q.l!=law)return false;
   if(opt.pick=='wrong'&&!st.w[q.k])return false;
@@ -504,7 +505,8 @@ function tgMain(){
   if(last){show('home')}else{GS.i++;tgRender();window.scrollTo(0,0)}}
 $('tgBtn').addEventListener('click',()=>tgStart(shuffle(TG.slice()),'practice'));
 $('tgExamBtn').addEventListener('click',()=>tgStart(shuffle(TG.slice()).slice(0,10),'exam'));
-for(const g of document.querySelectorAll('.chips[data-g]:not([data-g=tkc]):not([data-g=avt])'))g.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;opt[g.dataset.g]=b.dataset.v;for(const c of g.children)c.setAttribute('aria-pressed',c==b);count()});
+document.querySelector('[data-g=src]').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const g=b.parentNode,v=b.dataset.v,all=[...g.children].filter(c=>c.dataset.v!='all').map(c=>c.dataset.v);let cur=opt.src=='all'?[]:opt.src.split(',');if(v=='all')cur=[];else cur=cur.includes(v)?cur.filter(x=>x!=v):[...cur,v];if(cur.length==all.length)cur=[];opt.src=cur.length?all.filter(x=>cur.includes(x)).join(','):'all';for(const c of g.children)c.setAttribute('aria-pressed',opt.src=='all'?c.dataset.v=='all':cur.includes(c.dataset.v));count()});
+for(const g of document.querySelectorAll('.chips[data-g]:not([data-g=tkc]):not([data-g=avt]):not([data-g=src])'))g.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;opt[g.dataset.g]=b.dataset.v;for(const c of g.children)c.setAttribute('aria-pressed',c==b);count()});
 $('lawSel').addEventListener('change',count);
 $('startBtn').addEventListener('click',()=>{let l=filtered();l=opt.ord=='rnd'?shuffle(l.slice()):l.slice().sort((x,y)=>(x.l||'~').localeCompare(y.l||'~')||(x.r&&y.r?cmpArt(x.r[0],y.r[0]):0));if(l.length)start(l,'practice')});
 $('examBtn').addEventListener('click',()=>exam(false));$('examAdvBtn').addEventListener('click',()=>exam(true));$('againBtn').addEventListener('click',()=>exam(examKind=='a'));
