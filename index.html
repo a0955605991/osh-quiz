@@ -98,7 +98,7 @@ select,input[type=search]{width:100%;min-height:46px;border:1.5px solid var(--li
 </div>
 
 <div class="two">
-<div class="panel"><h3>模擬考</h3><p>80 題（單選 60、複選 20），自出題與題庫混合抽題。每題答完立刻對答案，最後算分：單選 1 分、複選全對 2 分，60 分及格。</p><div class="two" style="margin-top:0"><button class="go" id="examBtn">一般模擬考</button><button class="go alt" id="examAdvBtn">進階模擬考</button></div><p style="margin:10px 0 0;font-size:13px">進階模擬考：自出題全部改用進階版（選項易混淆、答案位置打散），官方題庫題維持原樣。</p></div>
+<div class="panel"><h3>模擬考</h3><p>80 題（單選 60、複選 20），自出題與題庫混合抽題。抽題時優先抽還沒練過的題目，其次是上次答錯、做最少次和最久沒碰的，讓每一題都輪得到。每題答完立刻對答案，最後算分：單選 1 分、複選全對 2 分，60 分及格。</p><div style="height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:0 0 6px"><i id="covBar" style="display:block;height:100%;width:0;background:var(--ok)"></i></div><p id="covTxt" style="font-size:13.5px"></p><div class="two" style="margin-top:0"><button class="go" id="examBtn">一般模擬考</button><button class="go alt" id="examAdvBtn">進階模擬考</button></div><p style="margin:10px 0 0;font-size:13px">進階模擬考：自出題全部改用進階版（選項易混淆、答案位置打散），官方題庫題維持原樣。</p></div>
 <div class="panel"><h3>錯題本</h3><p id="wrongTxt">答錯的題目會自動收進來，之後答對就移出。</p><button class="go alt" id="wrongBtn">練習錯題</button></div>
 </div>
 
@@ -342,7 +342,7 @@ function filtered(){const law=$('lawSel').value;return I.filter(q=>{
   return true})}
 const artNo=a=>a.split('-').map(Number);
 const cmpArt=(x,y)=>{const a=artNo(x),b=artNo(y);return a[0]-b[0]||(a[1]||0)-(b[1]||0)};
-function count(){const n=filtered().length;$('cnt').textContent=`符合條件 ${n} 題`;$('startBtn').disabled=!n;
+function count(){covCount();const n=filtered().length;$('cnt').textContent=`符合條件 ${n} 題`;$('startBtn').disabled=!n;
   const w=Object.keys(st.w).length;$('wrongTxt').textContent=w?`錯題本有 ${w} 題，答對後會自動移出。`:'答錯的題目會自動收進來，之後答對就移出。';$('wrongBtn').disabled=!w}
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
@@ -415,7 +415,18 @@ function finish(){let sc=0;const wrong=[];S.list.forEach((q,i)=>{const a=S.ans[i
   $('rSub').textContent=`答對 ${80-wrong.length} 題、答錯 ${wrong.length} 題・用時約 ${Math.round((Date.now()-S.t0)/60000)} 分鐘`;
   S.wrongList=wrong;$('reviewBtn').disabled=!wrong.length;recExam(st.ex,{d:Date.now(),s:sc,a:examKind=='a'?1:0});save();examWeak(S.list,S.ans);show('result')}
 let examKind='n';
-function exam(adv){examKind=adv?'a':'n';const pool=adv?[...I.filter(q=>q.src==1),...ADV]:I.filter(q=>q.src!=2);const G=I.filter(q=>q.src==2);let g=[];for(const l of [...new Set(G.map(q=>q.l))])g.push(...shuffle(G.filter(q=>q.l==l)).slice(0,4));const s=shuffle(pool.filter(q=>q.t=='S')).slice(0,60-g.length),m=shuffle(pool.filter(q=>q.t=='M')).slice(0,20);start([...shuffle([...s,...g]),...m],'exam')}
+// 補漏抽題：進階題 aN 與自出題 sN 是同一題，作答紀錄合併計算
+const twinK=k=>k[0]=='a'?'s'+k.slice(1):k[0]=='s'?'a'+k.slice(1):null;
+function qHist(k){const a=st.h[k],t=twinK(k),b=t&&st.h[t];if(!a&&!b)return null;if(!a)return b;if(!b)return a;return[a[0]+b[0],a[1]+b[1],(a[3]>=b[3]?a:b)[2],Math.max(a[3],b[3])]}
+const qSeen=q=>!!qHist(q.k);
+// 先抽沒做過的，再抽上次答錯的，最後抽做最少次、最久沒碰的
+function pickFresh(pool,n){const N=[],W=[],R=[];for(const q of shuffle(pool.slice())){const h=qHist(q.k);if(!h)N.push(q);else if(!h[2]||st.w[q.k])W.push(q);else R.push(q)}
+  R.sort((x,y)=>{const a=qHist(x.k),b=qHist(y.k);return a[0]-b[0]||a[3]-b[3]});return[...N,...W,...R].slice(0,n)}
+function exam(adv){examKind=adv?'a':'n';const pool=adv?[...I.filter(q=>q.src==1),...ADV]:I.filter(q=>q.src!=2);const G=I.filter(q=>q.src==2);let g=[];for(const l of [...new Set(G.map(q=>q.l))])g.push(...pickFresh(G.filter(q=>q.l==l),4));const s=pickFresh(pool.filter(q=>q.t=='S'),60-g.length),m=pickFresh(pool.filter(q=>q.t=='M'),20);start([...shuffle([...s,...g]),...shuffle(m)],'exam')}
+function covCount(){const el=$('covTxt');if(!el)return;const grp=[['單選',q=>q.src!=2&&q.t=='S'],['複選',q=>q.t=='M'],['共同科目',q=>q.src==2],['是非',q=>q.t=='TF']];let all=0,seen=0;
+  const parts=grp.map(([n,f])=>{const l=I.filter(f),c=l.filter(qSeen).length;all+=l.length;seen+=c;return`${n} ${c}/${l.length}`});
+  el.innerHTML=`<b>已練過 ${seen.toLocaleString()} / ${all.toLocaleString()} 題</b>${all>seen?`，還有 ${(all-seen).toLocaleString()} 題沒碰過`:'，全部都練過了'}<br>${parts.join('・')}<br><span style="font-size:12.5px">是非題不會出現在模擬考，請用上方練習補。</span>`;
+  $('covBar').style.width=(all?seen/all*100:0)+'%'}
 function search(){const t=$('q').value.trim();if(t.length<2){$('res').innerHTML='';return}
   hits=I.filter(q=>(q.q+q.o.join(' ')).includes(t));
   $('res').innerHTML=(hits.length?'':'<li>找不到符合的題目</li>')+hits.slice(0,30).map(q=>`<li><button data-k="${esc(q.k)}"><em>${TN[q.t]}・${q.src==2?'共同科目':q.src?'題庫':'自出題'}${q.l?'・'+esc(q.l):''}</em><br>${esc(q.q)}</button></li>`).join('')+(hits.length>1?`<li><button data-all="1" style="color:var(--ok);font-weight:700">這 ${hits.length} 題全部一起練習 →</button></li>`:'')}
